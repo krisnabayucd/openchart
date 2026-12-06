@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenChart Terminal — Hyperliquid Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header Toolbar -->
+    <header class="top-toolbar" role="toolbar" aria-label="Chart controls">
+      <div class="toolbar-group brand-group">
+        <span class="brand-name" title="OpenChart — Unlimited Charting">OpenChart</span>
+      </div>
+
+      <div class="toolbar-sep"></div>
+
+      <div class="toolbar-group">
+        <button id="btn-symbol-search" class="tb-btn tb-symbol" title="Search Symbol (Ctrl+K)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span id="active-symbol-label">BTCUSDT</span>
+          <span id="active-feed-dot" class="feed-dot" title="Data feed status"></span>
+        </button>
+      </div>
+
+      <div class="toolbar-sep"></div>
+
+      <div class="toolbar-group timeframe-group" id="timeframe-bar" role="group" aria-label="Timeframe">
+        <button class="tb-btn tf-btn" data-tf="1m">1m</button>
+        <button class="tb-btn tf-btn" data-tf="5m">5m</button>
+        <button class="tb-btn tf-btn" data-tf="15m">15m</button>
+        <button class="tb-btn tf-btn active" data-tf="1h">1h</button>
+        <button class="tb-btn tf-btn" data-tf="4h">4h</button>
+        <button class="tb-btn tf-btn" data-tf="1d">1D</button>
+        <button class="tb-btn tf-btn" data-tf="1w">1W</button>
+      </div>
+
+      <div class="toolbar-sep"></div>
+
+      <div class="toolbar-group">
+        <div class="dropdown-wrap">
+          <button id="btn-chart-type" class="tb-btn" title="Chart Style">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 4v16"/><rect x="7" y="7" width="4" height="8" fill="currentColor" fill-opacity="0.35"/>
+              <path d="M16 3v18"/><rect x="14" y="9" width="4" height="7"/>
+            </svg>
+            <span id="active-chart-type-label">Candles</span>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="menu-chart-type" class="dropdown-menu hidden">
+            <button class="menu-item" data-chart-type="candles">Candles</button>
+            <button class="menu-item" data-chart-type="hollow">Hollow Candles</button>
+            <button class="menu-item" data-chart-type="heikin">Heikin Ashi</button>
+            <button class="menu-item" data-chart-type="bars">OHLC Bars</button>
+            <button class="menu-item" data-chart-type="line">Line</button>
+            <button class="menu-item" data-chart-type="area">Area</button>
+          </div>
+        </div>
+
+        <button id="btn-indicators" class="tb-btn" title="Indicators (Unlimited)">
+          <span class="fx-glyph">fx</span>
+          <span>Indicators</span>
+          <span id="indicator-count-pill" class="mini-pill hidden">0/∞</span>
+        </button>
+
+        <button id="btn-alert-add" class="tb-btn" title="Create Price Alert">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+          </svg>
+          <span>Alert</span>
+        </button>
+
+        <button id="btn-replay" class="tb-btn" title="Bar Replay Mode">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/>
+          </svg>
+          <span>Replay</span>
+        </button>
+      </div>
+
+      <div class="toolbar-sep"></div>
+
+      <div class="toolbar-group">
+        <button id="btn-undo" class="tb-btn icon-only" title="Undo Drawing (Ctrl+Z)" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        </button>
+        <button id="btn-redo" class="tb-btn icon-only" title="Redo Drawing (Ctrl+Y)" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+        </button>
+      </div>
+
+      <div class="toolbar-spacer"></div>
+
+      <div class="toolbar-group">
+        <div class="dropdown-wrap">
+          <button id="btn-layout" class="tb-btn" title="Multi-Chart Grid Layout">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/><path d="M3 12h18"/>
+            </svg>
+            <span id="active-layout-label">1x1</span>
+          </button>
+          <div id="menu-layout" class="dropdown-menu dropdown-right hidden">
+            <button class="menu-item" data-layout="1x1">Single (1x1)</button>
+            <button class="menu-item" data-layout="1x2">2 Columns (1x2)</button>
+            <button class="menu-item" data-layout="2x1">2 Rows (2x1)</button>
+            <button class="menu-item" data-layout="2x2">4 Charts (2x2)</button>
+            <div class="menu-sep"></div>
+            <label class="menu-check">
+              <input type="checkbox" id="chk-sync-crosshair" checked />
+              <span>Sync Crosshair</span>
+            </label>
+            <label class="menu-check">
+              <input type="checkbox" id="chk-sync-tf" />
+              <span>Sync Timeframe</span>
+            </label>
+          </div>
+        </div>
+
+        <button id="btn-import-csv" class="tb-btn icon-only" title="Import CSV OHLCV / Workspace JSON">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </button>
+        <button id="btn-export-json" class="tb-btn icon-only" title="Export Workspace JSON">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button id="btn-snapshot" class="tb-btn icon-only" title="Take PNG Chart Snapshot">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+        </button>
+        <button id="btn-theme" class="tb-btn icon-only" title="Toggle Dark/Light Theme">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button id="btn-toggle-sidebar" class="tb-btn icon-only" title="Toggle Watchlist & Objects Panel">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Body -->
+    <div class="workspace-body">
+      <!-- Left Drawing Toolbar -->
+      <aside class="left-toolbar" role="toolbar" aria-label="Drawing tools">
+        <div class="draw-tools-scroll">
+          <button class="dt-btn active" data-tool="crosshair" title="Crosshair / Select (Esc)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M2 12h20"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="trendline" title="Trend Line (Alt+T)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M6.5 16.5L17.5 7.5"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="ray" title="Ray">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="18" r="2"/><path d="M6.5 16.5L21 4"/><path d="M16 4h5v5"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="extended" title="Extended Line">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="2" y1="20" x2="22" y2="4"/><circle cx="8" cy="15.2" r="1.8"/><circle cx="15" cy="9.6" r="1.8"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="hline" title="Horizontal Line (Alt+H)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="2" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="2.2"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="hray" title="Horizontal Ray">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="12" r="2.2"/><line x1="8.2" y1="12" x2="22" y2="12"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="vline" title="Vertical Line (Alt+V)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="2" x2="12" y2="22"/><circle cx="12" cy="12" r="2.2"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="channel" title="Parallel Channel">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="15" x2="17" y2="4"/><line x1="7" y1="20" x2="21" y2="9"/><line x1="5" y1="17.5" x2="19" y2="6.5" stroke-dasharray="2 2"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="path" title="Path (Click points, Double-Click or Enter to finish)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="4" cy="17" r="1.8"/><circle cx="10" cy="8" r="1.8"/><circle cx="15" cy="14" r="1.8"/><path d="M5.2 15.4L9 9.6M11.2 9.4L13.9 12.6M16.2 12.5L20 6"/><path d="M16.5 6H20v3.5"/></svg>
+          </button>
+
+          <div class="dt-sep"></div>
+
+          <button class="dt-btn" data-tool="fib" title="Fib Retracement (Alt+F)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="3" y1="5" x2="21" y2="5"/><line x1="3" y1="10" x2="21" y2="10" stroke-dasharray="2 2"/><line x1="3" y1="14" x2="21" y2="14" stroke-dasharray="2 2"/><line x1="3" y1="19" x2="21" y2="19"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="rect" title="Rectangle (Alt+B)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="pricerange" title="Price Range">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="5" y1="5" x2="19" y2="5"/><line x1="5" y1="19" x2="19" y2="19"/><line x1="12" y1="6" x2="12" y2="18"/><path d="M9 9l3-3 3 3M9 15l3 3 3-3"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="daterange" title="Date Range">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="5" y1="5" x2="5" y2="19"/><line x1="19" y1="5" x2="19" y2="19"/><line x1="6" y1="12" x2="18" y2="12"/><path d="M9 9l-3 3 3 3M15 9l3 3-3 3"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="measure" title="Date & Price Range / Ruler (Shift+Drag)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 6H3v12h18V6z"/><path d="M7 6v4M11 6v3M15 6v4M19 6v3"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="long" title="Long Position (Risk/Reward)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="8" fill="#089981" fill-opacity="0.35" stroke="#089981"/><rect x="4" y="12" width="16" height="7" fill="#f23645" fill-opacity="0.35" stroke="#f23645"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="short" title="Short Position (Risk/Reward)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="7" fill="#f23645" fill-opacity="0.35" stroke="#f23645"/><rect x="4" y="12" width="16" height="8" fill="#089981" fill-opacity="0.35" stroke="#089981"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="brush" title="Brush / Freehand">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 4a2.8 2.8 0 0 1 2 4.8L9 20l-5 1 1-5L16.2 4.8A2.8 2.8 0 0 1 18 4z"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="text" title="Text Annotation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
+          </button>
+          <button class="dt-btn" data-tool="callout" title="Price Callout">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </button>
+
+          <div class="dt-sep"></div>
+
+          <button id="btn-magnet" class="dt-btn" title="Magnet Mode — Snap to OHLC (M)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 15v-5a6 6 0 0 1 12 0v5"/><path d="M6 15h3v4H6z"/><path d="M15 15h3v4h-3z"/></svg>
+          </button>
+          <button id="btn-stay-draw" class="dt-btn" title="Stay in Drawing Mode">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/></svg>
+          </button>
+          <button id="btn-lock-all" class="dt-btn" title="Lock All Drawings">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </button>
+          <button id="btn-hide-all" class="dt-btn" title="Hide All Drawings">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <button id="btn-clear-drawings" class="dt-btn dt-danger" title="Remove All Drawings on Active Chart">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Center Chart Grid Area -->
+      <main class="chart-stage" id="chart-stage">
+        <div id="chart-grid" class="chart-grid layout-1x1"></div>
+
+        <!-- Floating Drawing Properties Bar -->
+        <div id="drawing-props-bar" class="drawing-props-bar hidden">
+          <span id="dp-type-label" class="dp-label">Trend Line</span>
+          <input type="color" id="dp-color" title="Stroke Color" value="#50d2c1" />
+          <input type="color" id="dp-fill" title="Fill Color" value="#50d2c1" />
+          <select id="dp-width" title="Line Width">
+            <option value="1">1px</option>
+            <option value="2" selected>2px</option>
+            <option value="3">3px</option>
+            <option value="4">4px</option>
+          </select>
+          <select id="dp-style" title="Line Style">
+            <option value="solid">Solid</option>
+            <option value="dashed">Dashed</option>
+            <option value="dotted">Dotted</option>
+          </select>
+          <button id="dp-edit-text" class="dp-btn hidden" title="Edit Text">Edit Text</button>
+          <button id="dp-lock" class="dp-btn" title="Lock / Unlock">Lock</button>
+          <button id="dp-clone" class="dp-btn" title="Clone">Clone</button>
+          <button id="dp-delete" class="dp-btn dp-danger" title="Delete (Del)">Delete</button>
+        </div>
+
+        <!-- Floating Bar Replay Controller -->
+        <div id="replay-bar" class="replay-bar hidden">
+          <span class="replay-badge">REPLAY</span>
+          <button id="replay-pick" class="rp-btn" title="Click on chart to set replay start bar">Cut Here</button>
+          <button id="replay-back" class="rp-btn" title="Step Backward">◀</button>
+          <button id="replay-play" class="rp-btn rp-primary" title="Play / Pause">▶ Play</button>
+          <button id="replay-fwd" class="rp-btn" title="Step Forward">▶|</button>
+          <select id="replay-speed" title="Playback Speed">
+            <option value="1000">1x</option>
+            <option value="500">2x</option>
+            <option value="200" selected>5x</option>
+            <option value="80">12x</option>
+          </select>
+          <span id="replay-status" class="replay-status">Bar 0 / 0</span>
+          <button id="replay-exit" class="rp-btn rp-danger" title="Exit Replay">✕</button>
+        </div>
+      </main>
+
+      <!-- Right Sidebar -->
+      <aside id="right-sidebar" class="right-sidebar hidden">
+        <div class="sidebar-tabs">
+          <button class="sb-tab active" data-tab="watchlist">Watchlist</button>
+          <button class="sb-tab" data-tab="objects">Objects <span id="sb-obj-count" class="sb-count">0</span></button>
+          <button class="sb-tab" data-tab="alerts">Alerts <span id="sb-alert-count" class="sb-count">0</span></button>
+        </div>
+
+        <div class="sidebar-content">
+          <!-- Watchlist Tab -->
+          <div id="tab-watchlist" class="sb-pane active">
+            <div class="sb-pane-header">
+              <input type="text" id="wl-add-input" placeholder="Add symbol (e.g. SOLUSDT, AAPL)..." />
+              <button id="wl-add-btn" title="Add to Watchlist">+</button>
+            </div>
+            <div id="watchlist-items" class="watchlist-list"></div>
+          </div>
+
+          <!-- Object Tree Tab -->
+          <div id="tab-objects" class="sb-pane">
+            <div class="sb-pane-header sb-info-row">
+              <span>Drawings & Indicators (∞ Unlimited)</span>
+              <span id="obj-unlimited-stat" class="pill-green">0 / ∞</span>
+            </div>
+            <div id="object-tree-list" class="object-tree-list"></div>
+          </div>
+
+          <!-- Alerts Tab -->
+          <div id="tab-alerts" class="sb-pane">
+            <div class="sb-pane-header sb-info-row">
+              <span>Active & Triggered Alerts</span>
+              <button id="btn-clear-alerts" class="mini-text-btn">Clear</button>
+            </div>
+            <div id="alerts-list" class="alerts-list"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <footer class="status-bar">
+      <div class="status-left">
+        <span id="status-feed" class="status-item">Feed: Connecting...</span>
+        <span class="status-sep">|</span>
+        <span id="status-drawings" class="status-item">Drawings: 0 / ∞</span>
+        <span class="status-sep">|</span>
+        <span id="status-indicators" class="status-item">Indicators: 0 / ∞</span>
+        <span class="status-sep">|</span>
+        <span id="status-hint" class="status-item muted">Scroll: Zoom • Drag: Pan • Shift: Straight Line</span>
+      </div>
+      <div class="status-right">
+        <button id="btn-scale-pct" class="sb-scale-btn" title="Percentage Scale">%</button>
+        <button id="btn-scale-log" class="sb-scale-btn" title="Logarithmic Scale">log</button>
+        <button id="btn-scale-auto" class="sb-scale-btn active" title="Auto Scale">auto</button>
+        <button id="btn-reset-view" class="sb-scale-btn" title="Reset Chart View (Alt+R)">reset</button>
+        <span class="status-sep">|</span>
+        <span id="status-clock" class="status-item mono">00:00:00</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Symbol Search Modal -->
+  <div id="modal-symbols" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Symbol Search">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>Symbol Search</h3>
+        <button class="modal-close" data-close-modal="modal-symbols">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="symbol-search-input" class="modal-search" placeholder="Search ticker or enter custom symbol (e.g. BTCUSDT, HYPE, PURR, AAPL, NVDA)..." autofocus />
+        <div class="symbol-filter-tabs" id="symbol-filter-tabs">
+          <button class="sf-tab active" data-cat="all">All</button>
+          <button class="sf-tab" data-cat="crypto">Crypto (Binance)</button>
+          <button class="sf-tab" data-cat="hyperliquid">Hyperliquid</button>
+          <button class="sf-tab" data-cat="stocks">Equities</button>
+          <button class="sf-tab" data-cat="forex">Forex & Metals</button>
+        </div>
+        <div id="symbol-results" class="symbol-results"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Indicators Modal -->
+  <div id="modal-indicators" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Indicators">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>Indicators & Strategies <span class="badge-unlimited">UNLIMITED</span></h3>
+        <button class="modal-close" data-close-modal="modal-indicators">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="indicator-search-input" class="modal-search" placeholder="Filter indicators (SMA, EMA, Bollinger, VWAP, RSI, MACD, Stochastic, ATR, Volume)..." />
+        <div class="indicators-grid-wrap">
+          <div class="ind-col">
+            <h4>Available Indicators (Click to Add)</h4>
+            <div id="indicator-catalog" class="indicator-catalog"></div>
+          </div>
+          <div class="ind-col">
+            <h4>Active on Current Chart</h4>
+            <div id="indicator-active-list" class="indicator-active-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alert Creation Modal -->
+  <div id="modal-alert" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Create Alert">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Create Price Alert</h3>
+        <button class="modal-close" data-close-modal="modal-alert">✕</button>
+      </div>
+      <div class="modal-body form-stack">
+        <label>Symbol <input type="text" id="alert-symbol" readonly /></label>
+        <label>Condition
+          <select id="alert-condition">
+            <option value="above">Crossing Up (Price >= Target)</option>
+            <option value="below">Crossing Down (Price <= Target)</option>
+          </select>
+        </label>
+        <label>Target Price <input type="number" id="alert-price" step="any" /></label>
+        <label>Message <input type="text" id="alert-msg" placeholder="Price target reached!" /></label>
+        <div class="modal-actions">
+          <button id="alert-save-btn" class="btn-primary">Create Alert</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Text Edit Modal -->
+  <div id="modal-text" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Edit Annotation">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Annotation Text</h3>
+        <button class="modal-close" data-close-modal="modal-text">✕</button>
+      </div>
+      <div class="modal-body form-stack">
+        <textarea id="text-edit-input" rows="3" placeholder="Enter chart note or callout..."></textarea>
+        <div class="modal-actions">
+          <button id="text-save-btn" class="btn-primary">Save Text</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file input for CSV / JSON import -->
+  <input type="file" id="file-import-input" accept=".csv,.json" class="hidden" />
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Scripts (non-module so file:// and http:// both work seamlessly) -->
+  <script src="src/indicators.js"></script>
+  <script src="src/datafeed.js"></script>
+  <script src="src/drawings.js"></script>
+  <script src="src/chart-pane.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
