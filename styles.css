@@ -767,6 +767,23 @@ html[data-theme="light"] .ind-pill {
 .wl-row.active { background: var(--bg-active); }
 .wl-row.dragging { opacity: 0.45; }
 .wl-row.drag-over { border-top: 2px solid var(--accent); }
+.wl-marker-row {
+  min-height: 28px;
+  grid-template-columns: auto 1fr 18px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  cursor: grab;
+}
+.wl-marker-row:active { cursor: grabbing; }
+.wl-marker-label {
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.wl-marker-line { border-top: 1px dashed var(--border-strong); }
+.wl-marker-row .wl-del { opacity: 0; }
+.wl-marker-row:hover .wl-del { opacity: 1; }
 
 .sb-pane-header .wl-sort-btn {
   min-width: 44px;

@@ -315,8 +315,17 @@
   }
 
   // Watchlist
+  function isWatchlistMarker(item) {
+    return item && typeof item === 'object' && item.type === 'marker';
+  }
+
+  function getWatchlistItemKey(item) {
+    return isWatchlistMarker(item) ? `marker:${item.id}` : `symbol:${item}`;
+  }
+
   async function refreshWatchlistQuotes() {
     for (const sym of state.watchlist) {
+      if (isWatchlistMarker(sym)) continue;
       if (!state.watchlistQuotes[sym]) {
         const { bars, meta } = await Datafeed.loadBars(sym, '1d');
         if (bars.length >= 2) {
@@ -374,20 +383,55 @@
     const list = $('#watchlist-items');
     const activeSym = getActivePane()?.symbol;
     list.innerHTML = '';
-    const symbols = [...state.watchlist];
+    let symbols = [...state.watchlist];
     if (state.watchlistSort === 'pct-desc' || state.watchlistSort === 'pct-asc') {
-      symbols.sort((a, b) => {
-        const pctA = state.watchlistQuotes[a]?.pct || 0;
-        const pctB = state.watchlistQuotes[b]?.pct || 0;
-        return state.watchlistSort === 'pct-desc' ? pctB - pctA : pctA - pctB;
-      });
+      const sorted = [];
+      let section = [];
+      const sortSection = () => {
+        section.sort((a, b) => {
+          const pctA = state.watchlistQuotes[a]?.pct || 0;
+          const pctB = state.watchlistQuotes[b]?.pct || 0;
+          return state.watchlistSort === 'pct-desc' ? pctB - pctA : pctA - pctB;
+        });
+        sorted.push(...section);
+        section = [];
+      };
+      for (const item of symbols) {
+        if (isWatchlistMarker(item)) {
+          sortSection();
+          sorted.push(item);
+        } else {
+          section.push(item);
+        }
+      }
+      sortSection();
+      symbols = sorted;
     }
-    for (const sym of symbols) {
+    for (const item of symbols) {
+      if (isWatchlistMarker(item)) {
+        const row = document.createElement('div');
+        row.className = 'wl-row wl-marker-row';
+        row.dataset.wlKey = getWatchlistItemKey(item);
+        row.draggable = true;
+        row.innerHTML = '<span class="wl-marker-label">MARKER</span><span class="wl-marker-line"></span><button class="wl-del" title="Remove marker" aria-label="Remove marker">✕</button>';
+        row.addEventListener('click', (e) => {
+          if (!e.target.closest('.wl-del')) return;
+          state.watchlist = state.watchlist.filter(entry => getWatchlistItemKey(entry) !== row.dataset.wlKey);
+          renderWatchlist();
+          saveState();
+        });
+        addWatchlistDragHandlers(row);
+        list.appendChild(row);
+        continue;
+      }
+
+      const sym = item;
       const meta = Datafeed.getSymbolMeta(sym);
       const q = state.watchlistQuotes[sym] || { price: meta.basePrice, pct: 0, precision: meta.precision };
       const row = document.createElement('div');
       row.className = 'wl-row' + (sym === activeSym ? ' active' : '');
       row.dataset.sym = sym;
+      row.dataset.wlKey = getWatchlistItemKey(sym);
       row.draggable = true;
       row.innerHTML = `
         <div>
@@ -399,7 +443,7 @@
         <button class="wl-del" title="Remove">✕</button>
       `;
       row.addEventListener('click', (e) => {
-        if (e.target.classList.contains('wl-del')) {
+        if (e.target.closest('.wl-del')) {
           state.watchlist = state.watchlist.filter(s => s !== sym);
           renderWatchlist();
           saveState();
@@ -408,39 +452,46 @@
         const pane = getActivePane();
         if (pane) switchPaneSymbol(pane, sym);
       });
-      row.addEventListener('dragstart', (e) => {
-        e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', sym);
-        row.classList.add('dragging');
-      });
-      row.addEventListener('dragend', () => {
-        row.classList.remove('dragging');
-        $$('.wl-row').forEach(item => item.classList.remove('drag-over'));
-      });
-      row.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
-        row.classList.add('drag-over');
-      });
-      row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
-      row.addEventListener('drop', (e) => {
-        e.preventDefault();
-        row.classList.remove('drag-over');
-        const draggedSym = e.dataTransfer.getData('text/plain');
-        if (!draggedSym || draggedSym === sym) return;
-        const fromIndex = state.watchlist.indexOf(draggedSym);
-        const toIndex = state.watchlist.indexOf(sym);
-        if (fromIndex < 0 || toIndex < 0) return;
-        state.watchlist.splice(fromIndex, 1);
-        state.watchlist.splice(toIndex, 0, draggedSym);
-        state.watchlistSort = 'manual';
-        updateWatchlistSortButton();
-        renderWatchlist();
-        saveState();
-      });
+      addWatchlistDragHandlers(row);
       list.appendChild(row);
     }
     updateWatchlistSortButton();
+  }
+
+  function addWatchlistDragHandlers(row) {
+    row.addEventListener('dragstart', (e) => {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', row.dataset.wlKey);
+      row.classList.add('dragging');
+    });
+    row.addEventListener('dragend', () => {
+      row.classList.remove('dragging');
+      $$('.wl-row').forEach(item => item.classList.remove('drag-over'));
+    });
+    row.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      row.classList.add('drag-over');
+    });
+    row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
+    row.addEventListener('drop', (e) => {
+      e.preventDefault();
+      row.classList.remove('drag-over');
+      const draggedKey = e.dataTransfer.getData('text/plain');
+      const fromIndex = state.watchlist.findIndex(item => getWatchlistItemKey(item) === draggedKey);
+      if (!draggedKey || draggedKey === row.dataset.wlKey || fromIndex < 0) return;
+      const [draggedItem] = state.watchlist.splice(fromIndex, 1);
+      const toIndex = state.watchlist.findIndex(item => getWatchlistItemKey(item) === row.dataset.wlKey);
+      if (toIndex < 0) {
+        state.watchlist.splice(fromIndex, 0, draggedItem);
+        return;
+      }
+      state.watchlist.splice(toIndex, 0, draggedItem);
+      state.watchlistSort = 'manual';
+      updateWatchlistSortButton();
+      renderWatchlist();
+      saveState();
+    });
   }
 
   // Object Tree
@@ -1168,6 +1219,11 @@
     });
     $('#wl-add-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') $('#wl-add-btn').click();
+    });
+    $('#wl-marker-btn').addEventListener('click', () => {
+      state.watchlist.push({ type: 'marker', id: `${Date.now()}-${Math.random().toString(36).slice(2)}` });
+      renderWatchlist();
+      saveState();
     });
     $('#wl-sort-btn').addEventListener('click', () => {
       state.watchlistSort = state.watchlistSort === 'pct-desc'
