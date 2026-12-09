@@ -782,6 +782,17 @@ html[data-theme="light"] .ind-pill {
   font-weight: 700;
   letter-spacing: 0.08em;
 }
+.wl-marker-input {
+  width: 140px;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  color: var(--text-bright);
+  font-size: 11px;
+}
 .wl-marker-line { border-top: 1px dashed var(--border-strong); }
 .wl-marker-row .wl-del { opacity: 0; }
 .wl-marker-row:hover .wl-del { opacity: 1; }

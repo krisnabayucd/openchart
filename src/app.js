@@ -427,12 +427,39 @@
           saveState();
         });
         row.addEventListener('dblclick', (e) => {
-          if (e.target.closest('.wl-del')) return;
-          const label = window.prompt('Rename divider marker', item.label || 'MARKER');
-          if (label === null || !label.trim()) return;
-          item.label = label.trim();
-          renderWatchlist();
-          saveState();
+          const label = e.target.closest('.wl-marker-label');
+          if (!label) return;
+          e.preventDefault();
+          e.stopPropagation();
+          row.draggable = false;
+          const input = document.createElement('input');
+          input.className = 'wl-marker-input';
+          input.value = item.label || 'MARKER';
+          input.setAttribute('aria-label', 'Divider marker name');
+          label.replaceWith(input);
+          input.focus();
+          input.select();
+
+          let finished = false;
+          const finishRename = (save) => {
+            if (finished) return;
+            finished = true;
+            const name = input.value.trim();
+            if (save && name) {
+              item.label = name;
+              saveState();
+            }
+            renderWatchlist();
+          };
+          input.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              finishRename(true);
+            } else if (event.key === 'Escape') {
+              finishRename(false);
+            }
+          });
+          input.addEventListener('blur', () => finishRename(true));
         });
         addWatchlistDragHandlers(row);
         list.appendChild(row);
