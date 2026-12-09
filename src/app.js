@@ -1225,9 +1225,10 @@
     $('#wl-add-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') $('#wl-add-btn').click();
     });
-    const watchlistItems = $('#watchlist-items');
+    const watchlistPane = $('#tab-watchlist');
     const watchlistContextMenu = $('#wl-context-menu');
-    watchlistItems.addEventListener('contextmenu', (e) => {
+    watchlistPane.addEventListener('contextmenu', (e) => {
+      if (e.target.closest('.sb-pane-header, .wl-context-menu')) return;
       e.preventDefault();
       const row = e.target.closest('.wl-row');
       watchlistContextMenu.dataset.targetKey = row ? row.dataset.wlKey : '';
