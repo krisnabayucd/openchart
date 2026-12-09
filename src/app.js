@@ -2,7 +2,7 @@
   'use strict';
 
   const { Indicators, Datafeed, Drawings, ChartPane } = global.OpenChart;
-  const STORAGE_KEY = 'openchart_terminal_state_v1';
+  const STORAGE_KEY = 'openchart_state_v1';
 
   const state = {
     layout: '1x1',

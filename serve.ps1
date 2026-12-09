@@ -5,7 +5,7 @@ param(
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $Port)
 $Listener.Start()
-Write-Host "OpenChart Terminal serving $Root on http://127.0.0.1:$Port/"
+Write-Host "OpenChart serving $Root on http://127.0.0.1:$Port/"
 
 $MimeTypes = @{
   ".html" = "text/html; charset=utf-8"
