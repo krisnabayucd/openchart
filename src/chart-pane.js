@@ -61,6 +61,7 @@
       this.autoScale = true;
       this.logScale = false;
       this.pctScale = false;
+      this.invertScale = false;
       this.manualMin = null;
       this.manualMax = null;
 
@@ -352,10 +353,12 @@
       const span = Math.max(1e-9, maxNorm - minNorm);
       const priceToY = (price) => {
         const n = toNorm(price);
-        return 6 + (1 - (n - minNorm) / span) * (mainH - 12);
+        const ratio = (n - minNorm) / span;
+        return 6 + (this.invertScale ? ratio : 1 - ratio) * (mainH - 12);
       };
       const yToPrice = (y) => {
-        const n = minNorm + (1 - (y - 6) / Math.max(1, mainH - 12)) * span;
+        const ratio = (y - 6) / Math.max(1, mainH - 12);
+        const n = minNorm + (this.invertScale ? ratio : 1 - ratio) * span;
         return fromNorm(n);
       };
 
@@ -1302,7 +1305,8 @@
           if (!this.autoScale) {
             const dy = my - this.dragState.startY;
             const span = this.dragState.startMax - this.dragState.startMin;
-            const deltaNorm = (dy / Math.max(1, this.dragState.mainH - 12)) * span;
+            const direction = this.invertScale ? -1 : 1;
+            const deltaNorm = (dy / Math.max(1, this.dragState.mainH - 12)) * span * direction;
             this.manualMin = this.dragState.startMin + deltaNorm;
             this.manualMax = this.dragState.startMax + deltaNorm;
           }

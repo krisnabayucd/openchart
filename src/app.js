@@ -83,6 +83,7 @@
           chartType: p.chartType,
           logScale: p.logScale,
           pctScale: p.pctScale,
+          invertScale: p.invertScale,
           indicators: p.indicators
         }))
       };
@@ -147,6 +148,7 @@
     $('#btn-scale-auto').classList.toggle('active', pane.autoScale);
     $('#btn-scale-log').classList.toggle('active', pane.logScale);
     $('#btn-scale-pct').classList.toggle('active', pane.pctScale);
+    $('#btn-scale-invert').classList.toggle('active', pane.invertScale);
 
     $('#btn-lock-all').classList.toggle('active', pane.lockAllDrawings);
     $('#btn-hide-all').classList.toggle('active', pane.hideAllDrawings);
@@ -289,6 +291,7 @@
       pane.chartType = cfg.chartType || 'candles';
       pane.logScale = !!cfg.logScale;
       pane.pctScale = !!cfg.pctScale;
+      pane.invertScale = !!cfg.invertScale;
       pane.indicators = Array.isArray(cfg.indicators) ? cfg.indicators : [];
       pane.drawings = state.drawingsBySymbol[cfg.symbol] ? JSON.parse(JSON.stringify(state.drawingsBySymbol[cfg.symbol])) : [];
 
@@ -1328,6 +1331,10 @@
     $('#btn-scale-pct').addEventListener('click', () => {
       const p = getActivePane();
       if (p) { p.pctScale = !p.pctScale; p.autoScale = true; p.render(); updateTopAndStatusUI(); saveState(); }
+    });
+    $('#btn-scale-invert').addEventListener('click', () => {
+      const p = getActivePane();
+      if (p) { p.invertScale = !p.invertScale; p.render(); updateTopAndStatusUI(); saveState(); }
     });
     $('#btn-reset-view').addEventListener('click', () => getActivePane()?.resetView());
 
