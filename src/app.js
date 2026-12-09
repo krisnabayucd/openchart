@@ -418,10 +418,19 @@
         row.className = 'wl-row wl-marker-row';
         row.dataset.wlKey = getWatchlistItemKey(item);
         row.draggable = true;
-        row.innerHTML = '<span class="wl-marker-label">MARKER</span><span class="wl-marker-line"></span><button class="wl-del" title="Remove marker" aria-label="Remove marker">✕</button>';
+        row.innerHTML = '<span class="wl-marker-label" title="Double-click to rename"></span><span class="wl-marker-line"></span><button class="wl-del" title="Remove marker" aria-label="Remove marker">✕</button>';
+        row.querySelector('.wl-marker-label').textContent = item.label || 'MARKER';
         row.addEventListener('click', (e) => {
           if (!e.target.closest('.wl-del')) return;
           state.watchlist = state.watchlist.filter(entry => getWatchlistItemKey(entry) !== row.dataset.wlKey);
+          renderWatchlist();
+          saveState();
+        });
+        row.addEventListener('dblclick', (e) => {
+          if (e.target.closest('.wl-del')) return;
+          const label = window.prompt('Rename divider marker', item.label || 'MARKER');
+          if (label === null || !label.trim()) return;
+          item.label = label.trim();
           renderWatchlist();
           saveState();
         });
