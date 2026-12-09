@@ -36,7 +36,8 @@
     '1h': 60 * 60 * 1000,
     '4h': 4 * 60 * 60 * 1000,
     '1d': 24 * 60 * 60 * 1000,
-    '1w': 7 * 24 * 60 * 60 * 1000
+    '1w': 7 * 24 * 60 * 60 * 1000,
+    '1M': 30.4375 * 24 * 60 * 60 * 1000
   };
 
   function hashSeed(str) {
@@ -97,11 +98,21 @@
     return TF_MS[tf] || TF_MS['1h'];
   }
 
+  function getTfStartTime(tf, time) {
+    if (tf === '1M') {
+      const date = new Date(time);
+      return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
+    }
+    const step = getTfMs(tf);
+    return Math.floor(time / step) * step;
+  }
+
   function generateSimulatedBars(symbol, tf, count = 420) {
     const meta = getSymbolMeta(symbol);
     const step = getTfMs(tf);
     const now = Date.now();
-    const lastBarTime = Math.floor(now / step) * step;
+    const lastBarTime = getTfStartTime(tf, now);
+    const lastBarDate = new Date(lastBarTime);
     const rng = makeRng(hashSeed(meta.symbol + ':' + tf));
 
     const tfScale = Math.sqrt(step / TF_MS['1h']);
@@ -129,7 +140,9 @@
       const low = Math.max(meta.basePrice * 0.02, Math.min(open, close) - wickDn);
       const volume = Math.round((400 + rng() * 2400) * (1 + Math.abs(ret) * 45) * volRegime);
 
-      const time = lastBarTime - (count - 1 - i) * step;
+      const time = tf === '1M'
+        ? Date.UTC(lastBarDate.getUTCFullYear(), lastBarDate.getUTCMonth() - (count - 1 - i), 1)
+        : lastBarTime - (count - 1 - i) * step;
       bars.push({ time, open, high, low, close, volume });
       price = close;
     }
@@ -146,7 +159,7 @@
   }
 
   async function fetchBinanceBars(symbol, tf, limit = 500) {
-    const intervalMap = { '1m': '1m', '5m': '5m', '15m': '15m', '1h': '1h', '4h': '4h', '1d': '1d', '1w': '1w' };
+    const intervalMap = { '1m': '1m', '5m': '5m', '15m': '15m', '1h': '1h', '4h': '4h', '1d': '1d', '1w': '1w', '1M': '1M' };
     const interval = intervalMap[tf] || '1h';
     const url = `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}`;
     const controller = new AbortController();
@@ -437,6 +450,7 @@
     TF_MS,
     getSymbolMeta,
     getTfMs,
+    getTfStartTime,
     loadBars,
     subscribeLive,
     toHeikinAshi,

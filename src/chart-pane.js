@@ -25,6 +25,10 @@
     const day = String(d.getDate()).padStart(2, '0');
     const hh = String(d.getHours()).padStart(2, '0');
     const mm = String(d.getMinutes()).padStart(2, '0');
+    if (tf === '1M') {
+      const utcMon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()];
+      return `${utcMon} '${String(d.getUTCFullYear()).slice(2)}`;
+    }
     if (tf === '1d' || tf === '1w') return `${day} ${mon} '${String(d.getFullYear()).slice(2)}`;
     return `${day} ${mon} ${hh}:${mm}`;
   }
@@ -191,7 +195,7 @@
             }
           } else if (ev.type === 'sim-tick') {
             const step = ev.step;
-            const nowBucket = Math.floor(Date.now() / step) * step;
+            const nowBucket = Datafeed.getTfStartTime(this.timeframe, Date.now());
             const drift = (Math.random() - 0.495) * ev.vol * 0.28 * last.close;
             if (nowBucket > last.time) {
               const o = last.close;
