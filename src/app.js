@@ -379,10 +379,7 @@
         : 'Sort by percentage change';
   }
 
-  function renderWatchlist() {
-    const list = $('#watchlist-items');
-    const activeSym = getActivePane()?.symbol;
-    list.innerHTML = '';
+  function getSortedWatchlistItems() {
     let symbols = [...state.watchlist];
     if (state.watchlistSort === 'pct-desc' || state.watchlistSort === 'pct-asc') {
       const sorted = [];
@@ -407,6 +404,14 @@
       sortSection();
       symbols = sorted;
     }
+    return symbols;
+  }
+
+  function renderWatchlist() {
+    const list = $('#watchlist-items');
+    const activeSym = getActivePane()?.symbol;
+    list.innerHTML = '';
+    const symbols = getSortedWatchlistItems();
     for (const item of symbols) {
       if (isWatchlistMarker(item)) {
         const row = document.createElement('div');
@@ -1220,10 +1225,37 @@
     $('#wl-add-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') $('#wl-add-btn').click();
     });
-    $('#wl-marker-btn').addEventListener('click', () => {
-      state.watchlist.push({ type: 'marker', id: `${Date.now()}-${Math.random().toString(36).slice(2)}` });
+    const watchlistItems = $('#watchlist-items');
+    const watchlistContextMenu = $('#wl-context-menu');
+    watchlistItems.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const row = e.target.closest('.wl-row');
+      watchlistContextMenu.dataset.targetKey = row ? row.dataset.wlKey : '';
+      watchlistContextMenu.classList.remove('hidden');
+      const left = Math.min(e.clientX, window.innerWidth - watchlistContextMenu.offsetWidth - 8);
+      const top = Math.min(e.clientY, window.innerHeight - watchlistContextMenu.offsetHeight - 8);
+      watchlistContextMenu.style.left = `${Math.max(8, left)}px`;
+      watchlistContextMenu.style.top = `${Math.max(8, top)}px`;
+    });
+    $('#wl-add-marker-action').addEventListener('click', () => {
+      const targetKey = watchlistContextMenu.dataset.targetKey;
+      const visibleItems = getSortedWatchlistItems();
+      state.watchlist = visibleItems;
+      const targetIndex = targetKey
+        ? state.watchlist.findIndex(item => getWatchlistItemKey(item) === targetKey)
+        : state.watchlist.length - 1;
+      const marker = { type: 'marker', id: `${Date.now()}-${Math.random().toString(36).slice(2)}` };
+      state.watchlist.splice(targetIndex >= 0 ? targetIndex + 1 : state.watchlist.length, 0, marker);
+      state.watchlistSort = 'manual';
+      watchlistContextMenu.classList.add('hidden');
       renderWatchlist();
       saveState();
+    });
+    document.addEventListener('click', (e) => {
+      if (!watchlistContextMenu.contains(e.target)) watchlistContextMenu.classList.add('hidden');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') watchlistContextMenu.classList.add('hidden');
     });
     $('#wl-sort-btn').addEventListener('click', () => {
       state.watchlistSort = state.watchlistSort === 'pct-desc'

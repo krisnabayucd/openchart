@@ -720,6 +720,7 @@ html[data-theme="light"] .ind-pill {
 
 .sb-pane-header input {
   flex: 1;
+  min-width: 0;
   height: 28px;
   padding: 0 8px;
   background: var(--bg-elevated);
@@ -786,7 +787,8 @@ html[data-theme="light"] .ind-pill {
 .wl-marker-row:hover .wl-del { opacity: 1; }
 
 .sb-pane-header .wl-sort-btn {
-  min-width: 44px;
+  min-width: 52px;
+  flex: 0 0 52px;
   padding: 0 6px;
   background: var(--bg-elevated);
   color: var(--text-bright);
@@ -794,6 +796,29 @@ html[data-theme="light"] .ind-pill {
   font-family: var(--font-mono);
   font-size: 11px;
 }
+
+.wl-context-menu {
+  position: fixed;
+  z-index: 1000;
+  padding: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+}
+.wl-context-menu button {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-bright);
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wl-context-menu button:hover { background: var(--bg-hover); }
 
 .wl-sym { font-weight: 700; color: var(--text-bright); }
 .wl-cat { font-size: 10px; color: var(--text-muted); }
