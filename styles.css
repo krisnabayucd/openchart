@@ -765,6 +765,18 @@ html[data-theme="light"] .ind-pill {
 }
 .wl-row:hover { background: var(--bg-hover); }
 .wl-row.active { background: var(--bg-active); }
+.wl-row.dragging { opacity: 0.45; }
+.wl-row.drag-over { border-top: 2px solid var(--accent); }
+
+.sb-pane-header .wl-sort-btn {
+  min-width: 44px;
+  padding: 0 6px;
+  background: var(--bg-elevated);
+  color: var(--text-bright);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
 
 .wl-sym { font-weight: 700; color: var(--text-bright); }
 .wl-cat { font-size: 10px; color: var(--text-muted); }

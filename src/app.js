@@ -17,6 +17,7 @@
     drawingsBySymbol: {},
     watchlist: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'HYPE', 'AAPL', 'NVDA', 'TSLA', 'EURUSD', 'XAUUSD'],
     watchlistQuotes: {},
+    watchlistSort: 'manual',
     alerts: [],
     replayTimer: null,
     replayPlaying: false,
@@ -73,6 +74,7 @@
         syncTimeframe: state.syncTimeframe,
         theme: state.theme,
         watchlist: state.watchlist,
+        watchlistSort: state.watchlistSort,
         alerts: state.alerts,
         drawingsBySymbol: state.drawingsBySymbol,
         paneConfigs: state.panes.map(p => ({
@@ -339,6 +341,10 @@
       const base = old / (1 + (q.pct || 0) / 100);
       q.price = price;
       q.pct = base ? ((price - base) / base) * 100 : 0;
+      if (state.watchlistSort !== 'manual') {
+        renderWatchlist();
+        return;
+      }
       const row = document.querySelector(`.wl-row[data-sym="${sym}"]`);
       if (row) {
         row.querySelector('.wl-price').textContent = Datafeed.formatPrice(price, q.precision);
@@ -349,16 +355,40 @@
     }
   }
 
+  function updateWatchlistSortButton() {
+    const button = $('#wl-sort-btn');
+    if (!button) return;
+    button.textContent = state.watchlistSort === 'pct-desc'
+      ? '% ↓'
+      : state.watchlistSort === 'pct-asc'
+        ? '% ↑'
+        : '%';
+    button.title = state.watchlistSort === 'pct-desc'
+      ? 'Percentage change: highest first'
+      : state.watchlistSort === 'pct-asc'
+        ? 'Percentage change: lowest first'
+        : 'Sort by percentage change';
+  }
+
   function renderWatchlist() {
     const list = $('#watchlist-items');
     const activeSym = getActivePane()?.symbol;
     list.innerHTML = '';
-    for (const sym of state.watchlist) {
+    const symbols = [...state.watchlist];
+    if (state.watchlistSort === 'pct-desc' || state.watchlistSort === 'pct-asc') {
+      symbols.sort((a, b) => {
+        const pctA = state.watchlistQuotes[a]?.pct || 0;
+        const pctB = state.watchlistQuotes[b]?.pct || 0;
+        return state.watchlistSort === 'pct-desc' ? pctB - pctA : pctA - pctB;
+      });
+    }
+    for (const sym of symbols) {
       const meta = Datafeed.getSymbolMeta(sym);
       const q = state.watchlistQuotes[sym] || { price: meta.basePrice, pct: 0, precision: meta.precision };
       const row = document.createElement('div');
       row.className = 'wl-row' + (sym === activeSym ? ' active' : '');
       row.dataset.sym = sym;
+      row.draggable = true;
       row.innerHTML = `
         <div>
           <div class="wl-sym">${sym}</div>
@@ -378,8 +408,39 @@
         const pane = getActivePane();
         if (pane) switchPaneSymbol(pane, sym);
       });
+      row.addEventListener('dragstart', (e) => {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', sym);
+        row.classList.add('dragging');
+      });
+      row.addEventListener('dragend', () => {
+        row.classList.remove('dragging');
+        $$('.wl-row').forEach(item => item.classList.remove('drag-over'));
+      });
+      row.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        row.classList.add('drag-over');
+      });
+      row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
+      row.addEventListener('drop', (e) => {
+        e.preventDefault();
+        row.classList.remove('drag-over');
+        const draggedSym = e.dataTransfer.getData('text/plain');
+        if (!draggedSym || draggedSym === sym) return;
+        const fromIndex = state.watchlist.indexOf(draggedSym);
+        const toIndex = state.watchlist.indexOf(sym);
+        if (fromIndex < 0 || toIndex < 0) return;
+        state.watchlist.splice(fromIndex, 1);
+        state.watchlist.splice(toIndex, 0, draggedSym);
+        state.watchlistSort = 'manual';
+        updateWatchlistSortButton();
+        renderWatchlist();
+        saveState();
+      });
       list.appendChild(row);
     }
+    updateWatchlistSortButton();
   }
 
   // Object Tree
@@ -1108,6 +1169,13 @@
     $('#wl-add-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') $('#wl-add-btn').click();
     });
+    $('#wl-sort-btn').addEventListener('click', () => {
+      state.watchlistSort = state.watchlistSort === 'pct-desc'
+        ? 'pct-asc'
+        : 'pct-desc';
+      renderWatchlist();
+      saveState();
+    });
 
     $('#btn-toggle-sidebar').addEventListener('click', () => {
       const sb = $('#right-sidebar');
@@ -1276,6 +1344,9 @@
       state.syncCrosshair = saved.syncCrosshair !== undefined ? saved.syncCrosshair : true;
       state.syncTimeframe = !!saved.syncTimeframe;
       state.watchlist = Array.isArray(saved.watchlist) && saved.watchlist.length ? saved.watchlist : state.watchlist;
+      state.watchlistSort = ['manual', 'pct-desc', 'pct-asc'].includes(saved.watchlistSort)
+        ? saved.watchlistSort
+        : 'manual';
       state.alerts = Array.isArray(saved.alerts) ? saved.alerts : [];
       state.drawingsBySymbol = saved.drawingsBySymbol || {};
     }
